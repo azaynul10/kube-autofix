@@ -143,16 +143,16 @@ class AgentLoop:
                 self._print_iteration_header(iteration, max_iter)
 
                 # ── Step 1: Deploy ────────────────────────────────────
-            if settings.dry_run and iteration > 1:
-                # In dry-run mode, don't apply after iteration 1
-                console.print(
-                    "[yellow]  DRY RUN:[/] Skipping deployment. "
-                    "Corrected YAML displayed above."
-                )
-                record.outcome = "dry_run"
-                record.duration_seconds = time.time() - iter_start
-                records.append(record)
-                break
+                if settings.dry_run and iteration > 1:
+                    # In dry-run mode, don't apply after iteration 1
+                    console.print(
+                        "[yellow]  DRY RUN:[/] Skipping deployment. "
+                        "Corrected YAML displayed above."
+                    )
+                    record.outcome = "dry_run"
+                    record.duration_seconds = time.time() - iter_start
+                    records.append(record)
+                    break
 
                 deploy_result = self._step_deploy(current_yaml)
                 if self._tracker:
@@ -176,18 +176,18 @@ class AgentLoop:
                     continue
 
                 # ── Step 2: Monitor ───────────────────────────────────
-            label_selector = KubeMonitor.label_selector_from_manifest(
-                current_yaml
-            )
-            if not label_selector:
-                console.print(
-                    "[bold red]  Could not extract label selector "
-                    "from manifest.[/]"
+                label_selector = KubeMonitor.label_selector_from_manifest(
+                    current_yaml
                 )
-                record.outcome = "selector_error"
-                record.duration_seconds = time.time() - iter_start
-                records.append(record)
-                continue
+                if not label_selector:
+                    console.print(
+                        "[bold red]  Could not extract label selector "
+                        "from manifest.[/]"
+                    )
+                    record.outcome = "selector_error"
+                    record.duration_seconds = time.time() - iter_start
+                    records.append(record)
+                    continue
 
                 monitor_result = self._step_monitor(label_selector)
                 if self._tracker:
@@ -215,8 +215,8 @@ class AgentLoop:
                     )
 
                 # ── Failure path ──────────────────────────────────────
-            record.failure_reason = monitor_result.message
-            self._print_failure_details(monitor_result)
+                record.failure_reason = monitor_result.message
+                self._print_failure_details(monitor_result)
 
                 # ── Step 4: Debug ─────────────────────────────────────
                 failing_pods = monitor_result.failing_pods or monitor_result.pod_statuses
@@ -249,31 +249,31 @@ class AgentLoop:
                 record.llm_confidence = diagnosis.confidence_score
                 self._print_diagnosis_panel(diagnosis)
 
-            # ── Step 6: Show corrected YAML ───────────────────────
-            self._print_corrected_yaml(diagnosis.corrected_yaml)
+                # ── Step 6: Show corrected YAML ───────────────────────
+                self._print_corrected_yaml(diagnosis.corrected_yaml)
 
-            if settings.dry_run:
-                console.print(
-                    Panel(
-                        "[yellow bold]DRY RUN MODE[/]\n\n"
-                        "The corrected YAML above was [bold]NOT[/] applied.\n"
-                        "Re-run without [cyan]--dry-run[/] to apply.",
-                        title="Dry Run",
-                        border_style="yellow",
-                        padding=(1, 2),
+                if settings.dry_run:
+                    console.print(
+                        Panel(
+                            "[yellow bold]DRY RUN MODE[/]\n\n"
+                            "The corrected YAML above was [bold]NOT[/] applied.\n"
+                            "Re-run without [cyan]--dry-run[/] to apply.",
+                            title="Dry Run",
+                            border_style="yellow",
+                            padding=(1, 2),
+                        )
                     )
-                )
-                record.outcome = "dry_run"
-                record.duration_seconds = time.time() - iter_start
-                records.append(record)
-                unhandled_error = False
-                return LoopResult(
-                    success=False,
-                    total_iterations=iteration,
-                    records=records,
-                    final_yaml=diagnosis.corrected_yaml,
-                    final_diagnosis=diagnosis,
-                )
+                    record.outcome = "dry_run"
+                    record.duration_seconds = time.time() - iter_start
+                    records.append(record)
+                    unhandled_error = False
+                    return LoopResult(
+                        success=False,
+                        total_iterations=iteration,
+                        records=records,
+                        final_yaml=diagnosis.corrected_yaml,
+                        final_diagnosis=diagnosis,
+                    )
 
                 # ── Step 7: Update manifest for next iteration ────────
                 current_yaml = diagnosis.corrected_yaml
